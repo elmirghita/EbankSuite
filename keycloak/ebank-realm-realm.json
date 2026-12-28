@@ -9,11 +9,23 @@
     "realm": [
       { "name": "CLIENT", "description": "Client de la banque" },
       { "name": "CONSEILLER", "description": "Conseiller bancaire" },
-      { "name": "SERVICE_CHATBOT", "description": "Compte technique du chatbot (appels MCP)" }
+      { "name": "SERVICE_CHATBOT", "description": "Compte technique du chatbot (appels MCP)" },
+      { "name": "SERVICE_INTERNE", "description": "Appels entre microservices" }
     ]
   },
 
   "clients": [
+    {
+      "clientId": "ebank-service",
+      "name": "Ebank-Service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ebank-service-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
     {
       "clientId": "ebank-angular",
       "name": "Application Angular E-Bank",
@@ -43,6 +55,12 @@
   ],
 
   "users": [
+    {
+      "username": "service-account-ebank-service",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-service",
+      "realmRoles": ["SERVICE_INTERNE"]
+    },
     {
       "username": "client1",
       "enabled": true,
