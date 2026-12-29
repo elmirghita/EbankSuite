@@ -1,11 +1,12 @@
 package org.example.ebankservice.feign;
-import java.util.List;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.example.ebankservice.model.Customer;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+
+import java.util.List;
 
 @FeignClient(name = "CUSTOMER-SERVICE")
 public interface CustomerRestClient {
@@ -14,9 +15,14 @@ public interface CustomerRestClient {
     @CircuitBreaker(name = "customerService", fallbackMethod = "getDefaultCustomer")
     Customer getCustomerById(@PathVariable Long id);
 
-    default Customer getDefaultCustomer(Long id, Exception e){
-        return new Customer(id,"Not available", "Not available");
+    default Customer getDefaultCustomer(Long id, Exception e) {
+        return new Customer(id, "Not available", "Not available");
     }
+
     @GetMapping("/customers")
     List<Customer> getAllCustomers();
+
+    /** Fiche du client connecté (son jeton est transmis par FeignTokenInterceptor). */
+    @GetMapping("/customers/me")
+    Customer getMyCustomer();
 }

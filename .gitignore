@@ -1,5 +1,10 @@
 HELP.md
 target/
+*.class
+*.jar
+*.war
+*.log
+hs_err_pid*
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -18,6 +23,18 @@ target/
 *.iws
 *.iml
 *.ipr
+.vscode/
+.settings/
+.sts4-cache/
+*.swp
+
+
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+yarn-error.log*
+coverage/
 
 ### NetBeans ###
 /nbproject/private/
@@ -31,3 +48,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+.env
+.env.*
+!.env.example
+*-secrets.yml
+*-secrets.properties
+
+*.db
+*.mv.db
+*.trace.db
+data/

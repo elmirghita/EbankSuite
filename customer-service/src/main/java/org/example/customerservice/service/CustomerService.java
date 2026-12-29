@@ -30,4 +30,9 @@ public class CustomerService {
     public Customer saveCustomer(@McpToolParam(description = "The Customer to save (name et email)") Customer customer){
         return customerRepository.save(customer);
     }
+
+    public Customer findByEmail(String email) {
+        return customerRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Aucun client associé à " + email));
+    }
 }
