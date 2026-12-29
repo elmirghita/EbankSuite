@@ -1,0 +1,231 @@
+# 🏦 E-Bank Suite — Architecture micro-services sécurisée
+
+Projet de groupe réalisé à partir de nos projets individuels E-Bank (customer-service, ebank-service, gateway, discovery, chatbot IA + MCP, Angular).
+La suite ajoute la sécurité Keycloak, le traitement par lots Spring Batch, ainsi que les parties P2, P3 et P4 décrites plus bas.
+
+## 👥 Équipe et répartition
+
+| Partie | Membre         | Contenu |
+|---|----------------|---|
+| **P1** | Ghita EL MIR   | Infrastructure, sécurité Keycloak (OAuth2 / OIDC / JWT), Spring Batch des relevés mensuels |
+| **P2** | AJI Aya        | Credit-Service |
+| **P3** | MADAD Mariam   | Telegram + MCP |
+| **P4** | Maimouna DIONE | Kafka + Analytics |
+
+## 🧱 Architecture
+
+| Service | Port | Rôle |
+|---|---|---|
+| discovery-service | 8761 | Annuaire Eureka |
+| gatway-service | 9999 | Point d'entrée unique (Spring Cloud Gateway), vérifie les JWT, CORS |
+| customer-service | 8056 | Clients (+ outils MCP) |
+| ebank-service | 8057 | Comptes et opérations bancaires (+ outils MCP) |
+| ebank-bot | 8058 | Chatbot IA (Spring AI, client MCP, Telegram / Discord / web) |
+| **releves-service** | **8059** | **Relevés mensuels avec Spring Batch + PDF** |
+| Keycloak | 8180 | Serveur d'identité (realm `ebank-realm`) |
+| angular-front | 4200 | Interface web |
+| _P2 / P3 / P4_ | _…_ | _à compléter_ |
+
+**Stack :** Java 25, Spring Boot 4, Spring Cloud 2025, Spring Batch 6, Spring Security OAuth2, Spring AI, Keycloak 26, Angular 22, H2, Docker.
+
+---
+
+## 🚀 Lancer le projet
+
+### Prérequis
+Java 25, Maven, Node.js + Angular CLI, Docker Desktop.
+
+### 1. Keycloak
+```bash
+docker compose up -d
+```
+Le realm `ebank-realm` est importé automatiquement depuis `keycloak/ebank-realm-realm.json`.
+Console d'administration : http://localhost:8180 (admin / admin).
+
+> ⚠️ Après une modification du fichier du realm : `docker compose down` puis `docker compose up -d`.
+
+### 2. Les micro-services (dans cet ordre)
+`discovery-service` → `gatway-service` → `customer-service` → `ebank-service` → `releves-service` → `ebank-bot`
+
+### 3. Le front
+```bash
+cd angular-front
+npm install
+ng serve
+```
+http://localhost:4200
+
+### Comptes de démonstration (mot de passe = identifiant)
+
+| Utilisateur | Rôle | Client |
+|---|---|---|
+| `client1` | CLIENT | Ghita |
+| `client2` | CLIENT | Nisrine |
+| `client3` | CLIENT | Lina |
+| `conseiller1` | CONSEILLER | Karim Conseiller |
+
+---
+
+# P1 — Sécurité Keycloak et Spring Batch
+
+## 🔐 1. Sécurité avec Keycloak
+
+### Principe
+- **Angular** : connexion par **OIDC Authorization Code + PKCE** (`keycloak-js`). Le jeton est ajouté à chaque requête par un intercepteur HTTP et rafraîchi automatiquement.
+- **Gateway** : resource server **WebFlux**. Elle vérifie le JWT, gère le CORS et bloque depuis l'extérieur `/mcp`, `/h2-console` et `/actuator`.
+- **Chaque micro-service** : resource server. Les rôles du realm (`realm_access.roles`) sont convertis en `ROLE_*`, puis contrôlés avec `@PreAuthorize`.
+- **Contrôle du propriétaire** : un client ne voit que ses propres données. On compare le claim `email` du jeton avec sa fiche client (`/customers/me`).
+- **Communication entre services** : un intercepteur Feign transmet le jeton de l'utilisateur. Sans utilisateur (batch, tâches planifiées), il utilise un **jeton de service** obtenu en **client credentials**.
+
+### Rôles et clients Keycloak
+
+| Rôle | Utilisé par |
+|---|---|
+| `CLIENT` | Clients de la banque |
+| `CONSEILLER` | Conseillers bancaires |
+| `SERVICE_INTERNE` | Comptes de service `ebank-service` et `releves-service` |
+| `SERVICE_CHATBOT` | Compte de service `ebank-bot` |
+
+| Client Keycloak | Type | Usage |
+|---|---|---|
+| `ebank-angular` | public, PKCE S256 | Front Angular |
+| `ebank-service` | confidentiel, service account | Appels vers customer-service |
+| `releves-service` | confidentiel, service account | Appels du batch vers ebank-service |
+| `ebank-bot` | confidentiel, service account | Chatbot |
+
+### Droits
+
+| Endpoint | CLIENT | CONSEILLER |
+|---|---|---|
+| `GET /customers/me`, `/accounts/me` | ✅ ses données | — |
+| `GET /customers`, `/accounts` | ❌ 403 | ✅ |
+| `GET /accounts/{id}`, `/accounts/{id}/operations` | ✅ si propriétaire | ✅ |
+| `POST /accounts/{id}/debit` et `/credit` | ❌ 403 | ✅ |
+| `POST /releves/start-job` | ❌ 403 | ✅ |
+| `GET /releves/me` | ✅ ses relevés | ❌ 403 |
+| `GET /releves/{id}/pdf` | ✅ si propriétaire | ✅ |
+
+### Captures
+
+**Connexion depuis Angular (OIDC + PKCE) sur le realm Keycloak**
+![Login Keycloak](docs/captures/p1/02-login-keycloak.png)
+
+**Jeton JWT décodé : rôles du realm (compte de service releves-service)**
+![JWT](docs/captures/p1/03-jwt-roles.png)
+
+**Contrôle d'accès : 403 pour un client, 200 pour le conseiller**
+![403 200](docs/captures/p1/04-securite-401-403.png)
+
+**Le client ne voit que ses comptes (jeton Bearer visible dans les DevTools)**
+![Client](docs/captures/p1/05-angular-client.png)
+
+**Le conseiller voit tous les comptes**
+![Conseiller](docs/captures/p1/06-angular-conseiller.png)
+
+---
+
+## 📄 2. Relevés mensuels avec Spring Batch (`releves-service`)
+
+### Besoin
+Le 1er de chaque mois, la banque génère automatiquement le relevé de chaque compte pour le mois écoulé : solde d'ouverture, opérations, totaux des crédits et des débits, solde de clôture. Le client le consulte et le télécharge en PDF.
+
+### Opérations bancaires (ebank-service)
+Pour disposer de données, `ebank-service` gère maintenant des opérations :
+- entité `AccountOperation` (DEBIT / CREDIT, date, montant, description) ;
+- `POST /accounts/{id}/debit` et `/credit` (conseiller), avec contrôle du solde ;
+- `GET /accounts/{id}/operations` (propriétaire ou conseiller) ;
+- `GET /accounts/releve-data?mois=` (service interne) : les données du mois pour chaque compte.
+
+### Architecture du job
+
+```
+            JobOperator  (manuel : REST  /  automatique : @Scheduled cron)
+                 │  JobParameters { mois, date }
+                 ▼
+             releveJob
+                 │
+                 ▼
+     releveStep  — chunk(5), transactionnel —
+   ┌──────────────┬──────────────────┬─────────────────┐
+   │  ItemReader  │  ItemProcessor   │   ItemWriter    │
+   │ Feign →      │ règles métier +  │ enregistre le   │
+   │ ebank-service│ calcul du relevé │ relevé (upsert, │
+   │ releve-data  │ Releve.apply()   │ sans doublon)   │
+   └──────────────┴──────────────────┴─────────────────┘
+                 │
+                 ▼
+     JobRepository → tables BATCH_* (historique, reprise après échec)
+```
+
+| Composant | Implémentation |
+|---|---|
+| **ItemReader** | `ListItemReader` `@StepScope` : appelle `ebank-service /accounts/releve-data?mois=#{jobParameters['mois']}` par Feign, avec le jeton de service |
+| **ItemProcessor** | Vérifie les règles métier (identifiant du compte, format du mois, montants positifs), puis construit le `Releve` en appliquant chaque opération avec `apply()` |
+| **ItemWriter** | Remplace le relevé existant pour le même (compte, mois), puis `persist` et `flush`. Une contrainte d'unicité `(accountId, mois)` garantit qu'il n'y a jamais de doublon |
+| **Step** | `chunk(5)` : 15 comptes = 3 transactions |
+| **Job** | `releveJob`, lancé par `JobOperator` (Spring Batch 6) |
+| **Montants** | `BigDecimal`, arrondis à 2 décimales |
+
+### Déclenchement
+- **Automatique** : `@Scheduled(cron = "${releves.cron}", zone = "Africa/Casablanca")` avec `releves.cron=0 0 2 1 * *`, soit **le 1er de chaque mois à 2 h**, pour le mois précédent.
+- **Manuel** : `POST /releves/start-job?mois=2026-11` (conseiller), ou le bouton **Lancer le batch** dans Angular.
+- Chaque exécution reçoit un paramètre `date` : on peut relancer un mois sans doublon de relevé, et chaque lancement reste tracé.
+
+### Endpoints de releves-service
+
+| Méthode | URL | Rôle |
+|---|---|---|
+| POST | `/releves/start-job?mois=` | CONSEILLER |
+| GET | `/releves?mois=` | CONSEILLER, SERVICE_INTERNE |
+| GET | `/releves/me` | CLIENT |
+| GET | `/releves/{id}/pdf` | propriétaire ou CONSEILLER |
+
+### Captures
+
+**releves-service enregistré dans Eureka**
+![Eureka](docs/captures/p1/07-eureka.png)
+
+**Tables du JobRepository créées par Spring Batch**
+![Tables BATCH](docs/captures/p1/08-tables-batch.png)
+
+**Lancement du job → COMPLETED**
+![Job COMPLETED](docs/captures/p1/09-job-completed.png)
+
+**Suivi de l'exécution : 15 lus, 15 écrits, 3 commits (chunks de 5)**
+![Step execution](docs/captures/p1/10-batch-step-execution.png)
+
+**Relance du même mois : 2 exécutions, toujours 15 relevés (pas de doublon)**
+![Relance](docs/captures/p1/11-relance-sans-doublon.png)
+
+**Déclenchement automatique par le cron (@Scheduled)**
+![Scheduler](docs/captures/p1/12-scheduler-logs.png)
+
+**Angular — le conseiller lance le batch**
+![Batch conseiller](docs/captures/p1/13-angular-batch-conseiller.png)
+
+**Angular — le client consulte ses relevés**
+![Mes relevés](docs/captures/p1/14-angular-mes-releves.png)
+
+**Relevé PDF généré (OpenPDF)**
+![PDF](docs/captures/p1/15-pdf-releve.png)
+
+### Tester le cron sans attendre le 1er du mois
+Dans `releves-service/src/main/resources/application.properties`, mettre provisoirement `releves.cron=0 */2 * * * *` (toutes les 2 minutes), relancer, puis remettre `0 0 2 1 * *`.
+
+---
+
+# P2 — _Credit-Service_
+
+
+# P3 — _Telegram + MCP_
+
+
+# P4 — _Kafka + Analytics_
+
+
+---
+
+## 🔀 Organisation Git
+- `main` : version finale de la démo
+- `develop` : intégration commune 
+- `feature/*` : une branche par tâche, Pull Request vers `develop`
