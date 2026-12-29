@@ -1,0 +1,128 @@
+{
+  "realm": "ebank-realm",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 900,
+
+  "roles": {
+    "realm": [
+      { "name": "CLIENT", "description": "Client de la banque" },
+      { "name": "CONSEILLER", "description": "Conseiller bancaire" },
+      { "name": "SERVICE_CHATBOT", "description": "Compte technique du chatbot (appels MCP)" },
+      { "name": "SERVICE_INTERNE", "description": "Appels entre microservices" }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "ebank-service",
+      "name": "Ebank-Service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ebank-service-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "releves-service",
+      "name": "Releves-Service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "releves-service-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "ebank-angular",
+      "name": "Application Angular E-Bank",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    },
+    {
+      "clientId": "ebank-bot",
+      "name": "Chatbot E-Bank (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "ebank-bot-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+
+  "users": [
+    {
+      "username": "service-account-ebank-service",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-service",
+      "realmRoles": ["SERVICE_INTERNE"]
+    },
+    {
+      "username": "service-account-releves-service",
+      "enabled": true,
+      "serviceAccountClientId": "releves-service",
+      "realmRoles": ["SERVICE_INTERNE"]
+    },
+    {
+      "username": "client1",
+      "enabled": true,
+      "email": "ghita@gmail.com",
+      "emailVerified": true,
+      "firstName": "Ghita",
+      "lastName": "Client",
+      "credentials": [{ "type": "password", "value": "client1", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "email": "nisrine@gmail.com",
+      "emailVerified": true,
+      "firstName": "Nisrine",
+      "lastName": "Client",
+      "credentials": [{ "type": "password", "value": "client2", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "client3",
+      "enabled": true,
+      "email": "lina@gmail.com",
+      "emailVerified": true,
+      "firstName": "Lina",
+      "lastName": "Client",
+      "credentials": [{ "type": "password", "value": "client3", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "conseiller1",
+      "enabled": true,
+      "email": "conseiller1@ebank.ma",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Conseiller",
+      "credentials": [{ "type": "password", "value": "conseiller1", "temporary": false }],
+      "realmRoles": ["CONSEILLER"]
+    },
+    {
+      "username": "service-account-ebank-bot",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-bot",
+      "realmRoles": ["SERVICE_CHATBOT"]
+    }
+  ]
+}

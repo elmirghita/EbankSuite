@@ -1,0 +1,79 @@
+<div class="p-3">
+  <h3 class="mb-3">{{ auth.isConseiller() ? 'Relevés mensuels' : 'Mes relevés' }}</h3>
+
+  @if (auth.isConseiller()) {
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Batch des relevés (Spring Batch)</h5>
+        <p class="text-muted small mb-3">
+          Lancé automatiquement le 1er de chaque mois à 2h. Vous pouvez aussi le lancer manuellement.
+        </p>
+        <div class="d-flex align-items-center gap-2">
+          <input type="month" class="form-control w-auto"
+                 [value]="mois()" (change)="changerMois($any($event.target).value)">
+          <button class="btn btn-primary" (click)="lancerBatch()" [disabled]="loadService.isLoading()">
+            ▶ Lancer le batch
+          </button>
+        </div>
+
+        @if (resultat(); as r) {
+          <div class="alert alert-success mt-3 mb-0">
+            Job <strong>{{ r.job }}</strong> — exécution n°{{ r.executionId }} — mois {{ r.mois }} :
+            <span class="badge bg-success">{{ r.status }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (loadService.isLoading()) {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+
+  @if (erreur(); as e) {
+    <div class="alert alert-danger">{{ e }}</div>
+  }
+
+  @if (releves().length === 0 && !erreur()) {
+    <div class="alert alert-info">
+      {{ auth.isConseiller() ? 'Aucun relevé pour ce mois. Lancez le batch.' : 'Aucun relevé disponible pour le moment.' }}
+    </div>
+  } @else {
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+      <tr>
+        <th>Mois</th>
+        @if (auth.isConseiller()) { <th>Client</th> }
+        <th>Compte</th>
+        <th>Type</th>
+        <th class="text-end">Ouverture</th>
+        <th class="text-end">Crédits</th>
+        <th class="text-end">Débits</th>
+        <th class="text-end">Clôture</th>
+        <th class="text-center">Opérations</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (r of releves(); track r.id) {
+          <tr>
+            <td>{{ r.mois }}</td>
+            @if (auth.isConseiller()) { <td>{{ r.customerId }}</td> }
+            <td><code>{{ r.accountId?.substring(0, 8) }}…</code></td>
+            <td>{{ r.accountType }}</td>
+            <td class="text-end">{{ r.soldeOuverture | number:'1.2-2' }}</td>
+            <td class="text-end text-success">+{{ r.totalCredits | number:'1.2-2' }}</td>
+            <td class="text-end text-danger">-{{ r.totalDebits | number:'1.2-2' }}</td>
+            <td class="text-end fw-bold">{{ r.soldeCloture | number:'1.2-2' }}</td>
+            <td class="text-center">{{ r.nombreOperations }}</td>
+            <td>
+              <button class="btn btn-outline-primary btn-sm" (click)="telecharger(r)">⬇ PDF</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
