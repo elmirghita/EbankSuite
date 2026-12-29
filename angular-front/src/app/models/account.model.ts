@@ -11,7 +11,7 @@ export enum RequestStatus{
 }
 
 export interface AccountList{
-  account? : Account[],
+  accounts? : Account[],
   status? : RequestStatus,
-  errorMMessage? : string
+  errorMessage? : string
 }
