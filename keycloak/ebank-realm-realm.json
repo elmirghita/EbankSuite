@@ -27,6 +27,17 @@
       "directAccessGrantsEnabled": false
     },
     {
+      "clientId": "releves-service",
+      "name": "Releves-Service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "releves-service-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
       "clientId": "ebank-angular",
       "name": "Application Angular E-Bank",
       "enabled": true,
@@ -59,6 +70,12 @@
       "username": "service-account-ebank-service",
       "enabled": true,
       "serviceAccountClientId": "ebank-service",
+      "realmRoles": ["SERVICE_INTERNE"]
+    },
+    {
+      "username": "service-account-releves-service",
+      "enabled": true,
+      "serviceAccountClientId": "releves-service",
       "realmRoles": ["SERVICE_INTERNE"]
     },
     {
