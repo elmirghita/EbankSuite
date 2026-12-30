@@ -2,8 +2,10 @@ package org.example.ebankservice.service;
 
 import lombok.RequiredArgsConstructor;
 import org.example.ebankservice.dto.ReleveData;
+import org.example.ebankservice.events.AccountOperationRecorded;
 import org.example.ebankservice.entities.*;
 import org.example.ebankservice.repository.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +17,14 @@ import java.util.List;
 public class OperationService {
     private final BankAccountRepository accountRepository;
     private final AccountOperationRepository operationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
+    @Transactional
     public AccountOperation debit(String accountId, double amount, String description) {
         return enregistrer(accountId, amount, OperationType.DEBIT, description, LocalDateTime.now());
     }
 
+    @Transactional
     public AccountOperation credit(String accountId, double amount, String description) {
         return enregistrer(accountId, amount, OperationType.CREDIT, description, LocalDateTime.now());
     }
@@ -42,6 +47,7 @@ public class OperationService {
                 .accountId(accountId).amount(amount).type(type)
                 .description(description).operationDate(date).build());
 
+        eventPublisher.publishEvent(new AccountOperationRecorded(op));
 
         return op;
     }
