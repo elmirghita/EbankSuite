@@ -107,23 +107,114 @@ http://localhost:4200
 
 ### Captures
 
-**Services enregistrés dans Eureka**
-![Services enregistrés dans Eureka](docs/captures/p2/01-eureka.png)
+**Connexion depuis Angular (OIDC + PKCE) sur le realm Keycloak**
+![Login Keycloak](docs/captures/p1/02-login-keycloak.png)
 
-**Client : formulaire de dépôt**
-![Client : formulaire de dépôt](docs/captures/p2/02-formulaire-client.png)
+**Jeton JWT décodé : rôles du realm (compte de service releves-service)**
+![JWT](docs/captures/p1/03-jwt-roles.png)
 
-**Conseiller : traitement de la demande**
-![Conseiller : traitement de la demande](docs/captures/p2/03-decision-conseiller.png)
+**Contrôle d'accès : 403 pour un client, 200 pour le conseiller**
+![403 200](docs/captures/p1/04-securite-401-403.png)
 
-**Client : demande acceptée avec son motif**
-![Client : demande acceptée avec son motif](docs/captures/p2/04-statut-client.png)
+**Le client ne voit que ses comptes (jeton Bearer visible dans les DevTools)**
+![Client](docs/captures/p1/05-angular-client.png)
 
-**client2 ne voit pas la demande de client1**
-![client2 ne voit pas la demande de client1](docs/captures/p2/05-client2-aucune-demande.png)
+**Le conseiller voit tous les comptes**
+![Conseiller](docs/captures/p1/06-angular-conseiller.png)
 
-**Dashboard conseiller**
-![Dashboard conseiller](docs/captures/p2/06-dashboard.png)
+---
+
+## 📄 2. Relevés mensuels avec Spring Batch (`releves-service`)
+
+### Besoin
+Le 1er de chaque mois, la banque génère automatiquement le relevé de chaque compte pour le mois écoulé : solde d'ouverture, opérations, totaux des crédits et des débits, solde de clôture. Le client le consulte et le télécharge en PDF.
+
+### Opérations bancaires (ebank-service)
+Pour disposer de données, `ebank-service` gère maintenant des opérations :
+- entité `AccountOperation` (DEBIT / CREDIT, date, montant, description) ;
+- `POST /accounts/{id}/debit` et `/credit` (conseiller), avec contrôle du solde ;
+- `GET /accounts/{id}/operations` (propriétaire ou conseiller) ;
+- `GET /accounts/releve-data?mois=` (service interne) : les données du mois pour chaque compte.
+
+### Architecture du job
+
+```
+            JobOperator  (manuel : REST  /  automatique : @Scheduled cron)
+                 │  JobParameters { mois, date }
+                 ▼
+             releveJob
+                 │
+                 ▼
+     releveStep  — chunk(5), transactionnel —
+   ┌──────────────┬──────────────────┬─────────────────┐
+   │  ItemReader  │  ItemProcessor   │   ItemWriter    │
+   │ Feign →      │ règles métier +  │ enregistre le   │
+   │ ebank-service│ calcul du relevé │ relevé (upsert, │
+   │ releve-data  │ Releve.apply()   │ sans doublon)   │
+   └──────────────┴──────────────────┴─────────────────┘
+                 │
+                 ▼
+     JobRepository → tables BATCH_* (historique, reprise après échec)
+```
+
+| Composant | Implémentation |
+|---|---|
+| **ItemReader** | `ListItemReader` `@StepScope` : appelle `ebank-service /accounts/releve-data?mois=#{jobParameters['mois']}` par Feign, avec le jeton de service |
+| **ItemProcessor** | Vérifie les règles métier (identifiant du compte, format du mois, montants positifs), puis construit le `Releve` en appliquant chaque opération avec `apply()` |
+| **ItemWriter** | Remplace le relevé existant pour le même (compte, mois), puis `persist` et `flush`. Une contrainte d'unicité `(accountId, mois)` garantit qu'il n'y a jamais de doublon |
+| **Step** | `chunk(5)` : 15 comptes = 3 transactions |
+| **Job** | `releveJob`, lancé par `JobOperator` (Spring Batch 6) |
+| **Montants** | `BigDecimal`, arrondis à 2 décimales |
+
+### Déclenchement
+- **Automatique** : `@Scheduled(cron = "${releves.cron}", zone = "Africa/Casablanca")` avec `releves.cron=0 0 2 1 * *`, soit **le 1er de chaque mois à 2 h**, pour le mois précédent.
+- **Manuel** : `POST /releves/start-job?mois=2026-11` (conseiller), ou le bouton **Lancer le batch** dans Angular.
+- Chaque exécution reçoit un paramètre `date` : on peut relancer un mois sans doublon de relevé, et chaque lancement reste tracé.
+
+### Endpoints de releves-service
+
+| Méthode | URL | Rôle |
+|---|---|---|
+| POST | `/releves/start-job?mois=` | CONSEILLER |
+| GET | `/releves?mois=` | CONSEILLER, SERVICE_INTERNE |
+| GET | `/releves/me` | CLIENT |
+| GET | `/releves/{id}/pdf` | propriétaire ou CONSEILLER |
+
+### Captures
+
+**releves-service enregistré dans Eureka**
+![Eureka](docs/captures/p1/07-eureka.png)
+
+**Tables du JobRepository créées par Spring Batch**
+![Tables BATCH](docs/captures/p1/08-tables-batch.png)
+
+**Lancement du job → COMPLETED**
+![Job COMPLETED](docs/captures/p1/09-job-completed.png)
+
+**Suivi de l'exécution : 15 lus, 15 écrits, 3 commits (chunks de 5)**
+![Step execution](docs/captures/p1/10-batch-step-execution.png)
+
+**Relance du même mois : 2 exécutions, toujours 15 relevés (pas de doublon)**
+![Relance](docs/captures/p1/11-relance-sans-doublon.png)
+
+**Déclenchement automatique par le cron (@Scheduled)**
+![Scheduler](docs/captures/p1/12-scheduler-logs.png)
+
+**Angular — le conseiller lance le batch**
+![Batch conseiller](docs/captures/p1/13-angular-batch-conseiller.png)
+
+**Angular — le client consulte ses relevés**
+![Mes relevés](docs/captures/p1/14-angular-mes-releves.png)
+
+**Relevé PDF généré (OpenPDF)**
+![PDF](docs/captures/p1/15-pdf-releve.png)
+
+### Tester le cron sans attendre le 1er du mois
+Dans `releves-service/src/main/resources/application.properties`, mettre provisoirement `releves.cron=0 */2 * * * *` (toutes les 2 minutes), relancer, puis remettre `0 0 2 1 * *`.
+
+---
+
+# P2 — _Credit-Service_
 
 ## 1. Réalisations
 - Microservice `credit-service` avec sa propre base H2, sécurisé avec Keycloak.
