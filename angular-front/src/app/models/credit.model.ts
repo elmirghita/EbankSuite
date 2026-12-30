@@ -11,3 +11,10 @@ export interface DemandeCredit {
   motif: string | null;
   dateDepot: string;
 }
+
+export interface Stats {
+  enAttente: number;
+  acceptees: number;
+  refusees: number;
+  delaiMoyenHeures: number;
+}
