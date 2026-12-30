@@ -216,6 +216,78 @@ Dans `releves-service/src/main/resources/application.properties`, mettre proviso
 
 # P2 — _Credit-Service_
 
+## 1. Réalisations
+- Microservice `credit-service` avec sa propre base H2, sécurisé avec Keycloak.
+- Écrans Angular pour le client et le conseiller.
+- Dashboard conseiller avec filtre par période.
+
+## 2. Microservice
+Port **8060**, enregistré dans Eureka, accessible par la Gateway sous `/CREDIT-SERVICE/credits`.
+
+| Package | Contenu |
+|---|---|
+| entities | `DemandeCredit`, `Statut`, `Canal` |
+| repository | `DemandeCreditRepository` |
+| service | `DemandeService` : dépôt, décision, consultation, statistiques |
+| web | `DemandeController`, `ErreurHandler` |
+| dto | `DepotRequest`, `DecisionRequest`, `Stats` |
+| security | `SecurityConfig`, `KeycloakRealmRoleConverter` |
+
+## 3. API
+| Méthode | Route | Rôle | Usage |
+|---|---|---|---|
+| POST | /credits | CLIENT | Déposer une demande |
+| GET | /credits/mes-demandes | CLIENT | Voir ses demandes |
+| GET | /credits/{id} | propriétaire ou CONSEILLER | Détail |
+| GET | /credits?statut= | CONSEILLER | Liste des demandes |
+| PATCH | /credits/{id}/decision | CONSEILLER | Accepter ou refuser |
+| GET | /credits/stats?du=&au= | CONSEILLER | Indicateurs |
+
+## 4. Règles et sécurité
+- Une demande reçoit une référence `DC-...` et le statut EN_ATTENTE.
+- Décision ACCEPTEE ou REFUSEE avec motif obligatoire ; elle ne peut plus être modifiée (409).
+- Montant de 1 000 à 1 000 000, durée de 6 à 360 mois.
+- Le client est identifié par le `sub` du jeton Keycloak, jamais par le corps de la requête.
+- Erreurs gérées : 400 (données invalides), 403 (accès refusé), 404 (introuvable), 409 (déjà traitée).
+- Canal `ANGULAR` fixé par le serveur ; le canal `TELEGRAM` est prévu pour la P3 via `DemandeService.deposer(...)`.
+
+## 5. Angular
+- Page **Crédits**, client : formulaire avec confirmation, référence affichée et « Mes demandes ».
+- Page **Crédits**, conseiller : liste des demandes, motif, boutons Accepter et Refuser.
+- Page **Dashboard** (conseiller) : en attente, acceptées, refusées, délai moyen et filtre par date de dépôt.
+
+## 6. Lancement, tests et démo
+`docker compose up -d`, puis `discovery-service`, `gatway-service`, `credit-service`, et `ng serve` dans `angular-front`.
+
+Tests unitaires (`DemandeServiceTest`) : accès refusé à un autre client, décision non modifiable.
+
+1. `client1` dépose une demande et reçoit une référence.
+2. `conseiller1` l'accepte ou la refuse avec un motif.
+3. `client1` voit le nouveau statut ; `client2` ne voit pas la demande.
+4. `conseiller1` consulte le Dashboard.
+
+Les demandes sont effacées au redémarrage de `credit-service`.
+
+## 7. Captures
+
+**Services enregistrés dans Eureka**
+![Services enregistrés dans Eureka](docs/captures/p2/01-eureka.png)
+
+**Client : formulaire de dépôt**
+![Client : formulaire de dépôt](docs/captures/p2/02-formulaire-client.png)
+
+**Conseiller : traitement de la demande**
+![Conseiller : traitement de la demande](docs/captures/p2/03-decision-conseiller.png)
+
+**Client : demande acceptée avec son motif**
+![Client : demande acceptée avec son motif](docs/captures/p2/04-statut-client.png)
+
+**client2 ne voit pas la demande de client1**
+![client2 ne voit pas la demande de client1](docs/captures/p2/05-client2-aucune-demande.png)
+
+**Dashboard conseiller**
+![Dashboard conseiller](docs/captures/p2/06-dashboard.png)
+
 
 # P3 — _Telegram + MCP_
 
