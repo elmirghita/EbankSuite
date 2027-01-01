@@ -29,6 +29,18 @@ public class CreditMcpClient {
     }
 
     public String deposer(TelegramLinkService.Client client, BigDecimal montant, int dureeMois) {
+        return appeler("deposerDemandeCredit", Map.of(
+                "clientId", client.clientId(),
+                "clientNom", client.nom(),
+                "montant", montant,
+                "dureeMois", dureeMois)).replace("\"", "");
+    }
+
+    public String consulter(TelegramLinkService.Client client) {
+        return appeler("consulterDemandes", Map.of("clientId", client.clientId()));
+    }
+
+    private String appeler(String outil, Map<String, Object> arguments) {
         String token = jeton();
         var transport = HttpClientStreamableHttpTransport.builder(creditUrl)
                 .endpoint("/mcp")
@@ -37,17 +49,13 @@ public class CreditMcpClient {
                 .build();
         try (var mcp = McpClient.sync(transport).build()) {
             mcp.initialize();
-            var resultat = mcp.callTool(McpSchema.CallToolRequest.builder("deposerDemandeCredit")
-                    .arguments(Map.of(
-                            "clientId", client.clientId(),
-                            "clientNom", client.nom(),
-                            "montant", montant,
-                            "dureeMois", dureeMois))
+            var resultat = mcp.callTool(McpSchema.CallToolRequest.builder(outil)
+                    .arguments(arguments)
                     .build());
             if (Boolean.TRUE.equals(resultat.isError())) {
-                throw new IllegalStateException("Dépôt refusé : " + resultat.content());
+                throw new IllegalStateException("Appel MCP refusé : " + resultat.content());
             }
-            return ((McpSchema.TextContent) resultat.content().get(0)).text().replace("\"", "");
+            return ((McpSchema.TextContent) resultat.content().get(0)).text();
         }
     }
 

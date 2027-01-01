@@ -41,6 +41,10 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
 
             // Le dépôt ne passe pas par l'IA : l'identité vient uniquement de la liaison
             var client = linkService.clientDe(chatId).orElseThrow();
+            if (messageText.trim().equalsIgnoreCase("/suivi")) {
+                sendTextMessage(chatId, creditClient.consulter(client));
+                return;
+            }
             sendTextMessage(chatId, depots.repondre(chatId, messageText,
                     (montant, duree) -> creditClient.deposer(client, montant, duree)));
         } catch (Exception e) {
