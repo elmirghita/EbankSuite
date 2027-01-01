@@ -1,5 +1,7 @@
 package org.example.ebankbot.telegram;
 
+import org.example.ebankbot.agents.EbankAIAgent;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
@@ -19,12 +21,15 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
     private final DepotConversation depots = new DepotConversation();
     private final TelegramClient telegramClient;
     private final TelegramLinkService linkService;
+    private final EbankAIAgent aiAgent;
 
     public TelegramBot(@Value("${telegram.token}") String telegramBotToken, CreditMcpClient creditClient,
-                       TelegramLinkService linkService) {
+                       TelegramLinkService linkService,
+                       EbankAIAgent aiAgent) {
         this.linkService = linkService;
         this.telegramBotToken = telegramBotToken;
         this.creditClient = creditClient;
+        this.aiAgent = aiAgent;
         this.telegramClient = new OkHttpTelegramClient(telegramBotToken);
     }
 
@@ -42,13 +47,27 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
             // Le dépôt ne passe pas par l'IA : l'identité vient uniquement de la liaison
             var client = linkService.clientDe(chatId).orElseThrow();
             if (messageText.trim().equalsIgnoreCase("/suivi")) {
-                sendTextMessage(chatId, creditClient.consulter(client));
+                sendTextMessage(chatId, suivi(client));
                 return;
             }
-            sendTextMessage(chatId, depots.repondre(chatId, messageText,
-                    (montant, duree) -> creditClient.deposer(client, montant, duree)));
+            String reponse = depots.repondre(chatId, messageText,
+                    (montant, duree) -> creditClient.deposer(client, montant, duree));
+            if (reponse == null) {
+                // Aucun dépôt en cours : question libre, traitée par l'agent IA
+                reponse = aiAgent.chat(new Prompt(messageText), chatId);
+            }
+            sendTextMessage(chatId, reponse);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private String suivi(TelegramLinkService.Client client) {
+        try {
+            return creditClient.consulter(client);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "Le service des crédits est momentanément indisponible. Réessayez dans quelques instants.";
         }
     }
 

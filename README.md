@@ -300,7 +300,8 @@ Les demandes sont effacées au redémarrage de `credit-service`.
 - `ebank-bot` appelle `credit-service` par MCP (`/mcp`), avec les outils `deposerDemandeCredit` et `consulterDemandes`.
 - `/mcp` est réservé au rôle `SERVICE_CHATBOT`.
 - L'identité du client vient uniquement de la liaison, jamais d'un texte saisi dans Telegram.
-- Le dépôt et le suivi ne passent pas par l'IA. Sur Telegram, le bot ne répond qu'à ces commandes.
+- Le dépôt et le suivi ne passent pas par l'IA. Les autres messages sont traités par l'agent IA.
+- Limite connue : l'agent IA n'est pas restreint au client lié. Ses outils donnent accès à tous les clients et comptes.
 - La liaison et les demandes sont effacées au redémarrage des services.
 
 ## 3. Lancement

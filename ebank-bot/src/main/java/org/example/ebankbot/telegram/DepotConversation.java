@@ -33,7 +33,7 @@ public class DepotConversation {
             return "Quel montant souhaitez-vous ? (1000 à 1000000)";
         }
         if (b == null) {
-            return "Envoyez /credit pour faire une demande de crédit, ou /suivi pour voir vos demandes.";
+            return null; // pas de dépôt en cours : le message ira à l'agent IA
         }
         if (message.equals("non") || message.equals("/annuler")) {
             brouillons.remove(chatId);
