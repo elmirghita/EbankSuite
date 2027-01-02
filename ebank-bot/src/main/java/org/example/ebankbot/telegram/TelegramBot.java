@@ -24,8 +24,8 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
     private final EbankAIAgent aiAgent;
 
     public TelegramBot(@Value("${telegram.token}") String telegramBotToken, CreditMcpClient creditClient,
-                       TelegramLinkService linkService,
-                       EbankAIAgent aiAgent) {
+                        TelegramLinkService linkService,
+                        EbankAIAgent aiAgent) {
         this.linkService = linkService;
         this.telegramBotToken = telegramBotToken;
         this.creditClient = creditClient;
@@ -54,7 +54,7 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
                     (montant, duree) -> creditClient.deposer(client, montant, duree));
             if (reponse == null) {
                 // Aucun dépôt en cours : question libre, traitée par l'agent IA
-                reponse = aiAgent.chat(new Prompt(messageText), chatId);
+                reponse = aiAgent.chat(new Prompt(messageText), chatId, client.email());
             }
             sendTextMessage(chatId, reponse);
         } catch (Exception e) {
@@ -76,6 +76,7 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
         String[] mots = texte == null ? new String[]{""} : texte.trim().split("\\s+");
         if (mots[0].equals("/link")) {
             depots.oublier(chatId);
+            aiAgent.oublier(chatId); // nouveau compte lié : on repart d'une mémoire vide
             String reponse = mots.length != 2 ? "Utilisation : /link CODE"
                     : linkService.lier(chatId, mots[1])
                     .map(c -> "Compte lié : " + c.nom())
@@ -86,6 +87,7 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
         if (mots[0].equals("/unlink")) {
             linkService.delier(chatId);
             depots.oublier(chatId);
+            aiAgent.oublier(chatId);
             sendTextMessage(chatId, "Compte délié.");
             return true;
         }

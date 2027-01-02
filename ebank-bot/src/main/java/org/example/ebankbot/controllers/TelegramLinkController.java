@@ -20,6 +20,6 @@ public class TelegramLinkController {
     // L'identité vient toujours du jeton, jamais de la requête
     @PostMapping("/link-code")
     public TelegramLinkService.Code creerCode(@AuthenticationPrincipal Jwt jwt) {
-        return service.creerCode(jwt.getSubject(), jwt.getClaimAsString("name"));
+        return service.creerCode(jwt.getSubject(), jwt.getClaimAsString("name"), jwt.getClaimAsString("email"));
     }
 }

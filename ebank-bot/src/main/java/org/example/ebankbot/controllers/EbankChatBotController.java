@@ -18,14 +18,14 @@ public class EbankChatBotController {
         this.ebankAIAgent = ebankAIAgent;
     }
 
-    /** L'identifiant de conversation vient du jeton : chaque utilisateur a sa propre mémoire. */
+    /** Conversation et identité viennent du jeton : chaque utilisateur a sa mémoire et ne voit que ses données. */
     @GetMapping(value = "/chat", produces = MediaType.TEXT_PLAIN_VALUE)
     public String chat(@RequestParam String query, @AuthenticationPrincipal Jwt jwt) {
-        return ebankAIAgent.chat(new Prompt(query), "web-" + jwt.getSubject());
+        return ebankAIAgent.chat(new Prompt(query), "web-" + jwt.getSubject(), jwt.getClaimAsString("email"));
     }
 
     @GetMapping(value = "/chatStream", produces = MediaType.TEXT_PLAIN_VALUE)
     public Flux<String> chatStream(@RequestParam String query, @AuthenticationPrincipal Jwt jwt) {
-        return ebankAIAgent.chatStream(new Prompt(query), "web-" + jwt.getSubject());
+        return ebankAIAgent.chatStream(new Prompt(query), "web-" + jwt.getSubject(), jwt.getClaimAsString("email"));
     }
 }

@@ -13,7 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class TelegramLinkService {
 
-    public record Client(String clientId, String nom) {}
+    /** clientId = sub Keycloak, email = claim email du jeton (sert aux outils bancaires de l'IA). */
+    public record Client(String clientId, String nom, String email) {}
 
     public record Code(String code, Instant expiration) {}
 
@@ -25,7 +26,7 @@ public class TelegramLinkService {
     private final Map<String, Attente> codes = new ConcurrentHashMap<>();
     private final Map<String, Client> liaisons = new ConcurrentHashMap<>();
 
-    public Code creerCode(String clientId, String nom) {
+    public Code creerCode(String clientId, String nom, String email) {
         // Un seul code actif par client
         codes.values().removeIf(a -> a.client().clientId().equals(clientId)
                 || a.expiration().isBefore(Instant.now()));
@@ -34,7 +35,7 @@ public class TelegramLinkService {
             code.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
         }
         Instant expiration = Instant.now().plus(Duration.ofMinutes(5));
-        codes.put(code.toString(), new Attente(new Client(clientId, nom), expiration));
+        codes.put(code.toString(), new Attente(new Client(clientId, nom, email), expiration));
         return new Code(code.toString(), expiration);
     }
 
