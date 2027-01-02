@@ -8,18 +8,18 @@ import org.springframework.ai.chat.prompt.Prompt;
 
 @DiscordController
 public class DiscordBot {
-    private EbankAIAgent ebankAIAgent;
+    private final EbankAIAgent ebankAIAgent;
 
     public DiscordBot(EbankAIAgent ebankAIAgent) {
         this.ebankAIAgent = ebankAIAgent;
     }
-    
+
     @DiscordMapping
-    private void perform(MessageReceivedEvent event){
-        System.out.println(event);
+    private void perform(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) return;
         String query = event.getMessage().getContentRaw();
-        String response = ebankAIAgent.chat(new Prompt(query) , event.getChannel().getId());
+        // Discord n'a pas de liaison de compte : aucune identité, donc aucun accès aux données bancaires
+        String response = ebankAIAgent.chat(new Prompt(query), "discord-" + event.getChannel().getId(), null);
         event.getChannel().sendMessage(response).queue();
     }
 }

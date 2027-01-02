@@ -301,7 +301,7 @@ Les demandes sont effacées au redémarrage de `credit-service`.
 - `/mcp` est réservé au rôle `SERVICE_CHATBOT`.
 - L'identité du client vient uniquement de la liaison, jamais d'un texte saisi dans Telegram.
 - Le dépôt et le suivi ne passent pas par l'IA. Les autres messages sont traités par l'agent IA.
-- Limite connue : l'agent IA n'est pas restreint au client lié. Ses outils donnent accès à tous les clients et comptes.
+- L'agent IA n'a que deux outils, `maFiche()` et `mesComptes()`, limités au client connecté. Son email est fourni par le code (liaison Telegram ou JWT), jamais par le modèle.
 - La liaison et les demandes sont effacées au redémarrage des services.
 
 ## 3. Lancement
