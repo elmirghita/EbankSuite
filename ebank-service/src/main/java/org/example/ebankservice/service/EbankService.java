@@ -2,7 +2,6 @@ package org.example.ebankservice.service;
 
 import org.example.ebankservice.entities.BankAccount;
 import org.example.ebankservice.feign.CustomerRestClient;
-import org.example.ebankservice.model.Customer;
 import org.example.ebankservice.repository.BankAccountRepository;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -22,23 +21,22 @@ public class EbankService {
         this.customerRestClient = customerRestClient;
     }
 
-    @McpTool(description = "Get all Bank accounts")
+    // ----- Méthodes utilisées par l'API REST (droits vérifiés dans le contrôleur) -----
+
     public List<BankAccount> getAllBankAccount() {
         return accountRepository.findAll();
     }
 
-    @McpTool(description = "Get a bank account by id")
-    public BankAccount getBankAccountById(@McpToolParam(description = "The bank account id") String id) {
+    public BankAccount getBankAccountById(String id) {
         BankAccount bankAccount = accountRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Account Not Found"));
         bankAccount.setCustomer(customerRestClient.getCustomerById(bankAccount.getCustomerId()));
         return bankAccount;
     }
 
-    @McpTool(description = "Save a new bank Account")
-    public BankAccount save(@McpToolParam(description = "The bank account to save(balance, type, customerId)") BankAccount bankAccount) {
+    public BankAccount save(BankAccount bankAccount) {
         try {
-            Customer customer = customerRestClient.getCustomerById(bankAccount.getCustomerId());
+            customerRestClient.getCustomerById(bankAccount.getCustomerId());
             bankAccount.setId(UUID.randomUUID().toString());
             bankAccount.setCreatedAt(new Date());
             return accountRepository.save(bankAccount);
@@ -49,5 +47,13 @@ public class EbankService {
 
     public List<BankAccount> getAccountsByCustomerId(Long customerId) {
         return accountRepository.findByCustomerId(customerId);
+    }
+
+    // ----- Seul outil MCP : réservé au chatbot (SERVICE_CHATBOT), le customerId vient de clientParEmail -----
+
+    @McpTool(name = "comptesDuClient",
+            description = "Comptes bancaires du client connecté, identifié par son customerId")
+    public List<BankAccount> comptesDuClient(@McpToolParam(description = "id du client lié (obtenu par clientParEmail)") Long customerId) {
+        return getAccountsByCustomerId(customerId);
     }
 }
