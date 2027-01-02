@@ -291,6 +291,57 @@ Les demandes sont effacées au redémarrage de `credit-service`.
 
 # P3 — _Telegram + MCP_
 
+## 1. Réalisations
+- Liaison du compte Telegram à un client Keycloak par un code unique valable 5 minutes (`/link`, `/unlink`)
+- Dépôt d'une demande de crédit depuis Telegram (`/credit`) avec confirmation avant envoi
+- Suivi des demandes et de leur statut (`/suivi`)
+
+## 2. Fonctionnement et sécurité
+- `ebank-bot` appelle `credit-service` par MCP (`/mcp`), avec les outils `deposerDemandeCredit` et `consulterDemandes`.
+- `/mcp` est réservé au rôle `SERVICE_CHATBOT`.
+- L'identité du client vient uniquement de la liaison, jamais d'un texte saisi dans Telegram.
+- Le dépôt et le suivi ne passent pas par l'IA. Les autres messages sont traités par l'agent IA.
+- Limite connue : l'agent IA n'est pas restreint au client lié. Ses outils donnent accès à tous les clients et comptes.
+- La liaison et les demandes sont effacées au redémarrage des services.
+
+## 3. Lancement
+Lancer le projet (voir plus haut), puis `ebank-bot` avec les variables `TELEGRAM_TOKEN`, `OPENAI_API_KEY` et `DISCORD_TOKEN`. Ces valeurs ne doivent jamais être écrites dans le dépôt.
+
+## 4. Scénario de démonstration
+1. Se connecter en `client1`, ouvrir « Lier Telegram », envoyer `/link CODE` au bot.
+2. `/credit`, saisir le montant et la durée, répondre `non` : rien n'est créé.
+3. Recommencer et répondre `oui` : le bot donne une référence.
+4. La demande apparaît dans Angular avec le canal TELEGRAM.
+5. `/suivi` : la demande est en attente.
+6. `conseiller1` accepte ou refuse avec un motif.
+7. `/suivi` : le nouveau statut et le motif s'affichent.
+
+## 5. Captures
+
+**Code de liaison**
+![Code de liaison](docs/captures/p3/01-page-code.png)
+
+**Compte lié**
+![Compte lié](docs/captures/p3/02-compte-lie.png)
+
+**Code refusé**
+![Code refusé](docs/captures/p3/03-code-refuse.png)
+
+**Annulation**
+![Annulation](docs/captures/p3/04-annulation.png)
+
+**Dépôt depuis Telegram**
+![Dépôt depuis Telegram](docs/captures/p3/05-depot-telegram.png)
+
+**Demande visible dans Angular**
+![Demande visible dans Angular](docs/captures/p3/06-demande-angular.png)
+
+**Suivi : en attente**
+![Suivi : en attente](docs/captures/p3/07-suivi-en-attente.png)
+
+**Suivi après la décision**
+![Suivi après la décision](docs/captures/p3/08-suivi-apres-decision.png)
+
 
 # P4 — _Kafka + Analytics_
 

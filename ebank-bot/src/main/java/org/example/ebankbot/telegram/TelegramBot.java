@@ -46,6 +46,10 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
 
             // Le dépôt ne passe pas par l'IA : l'identité vient uniquement de la liaison
             var client = linkService.clientDe(chatId).orElseThrow();
+            if (messageText.trim().equalsIgnoreCase("/suivi")) {
+                sendTextMessage(chatId, suivi(client));
+                return;
+            }
             String reponse = depots.repondre(chatId, messageText,
                     (montant, duree) -> creditClient.deposer(client, montant, duree));
             if (reponse == null) {
@@ -55,6 +59,15 @@ public class TelegramBot extends DefaultLongPollingUpdateConsumer implements Spr
             sendTextMessage(chatId, reponse);
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private String suivi(TelegramLinkService.Client client) {
+        try {
+            return creditClient.consulter(client);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "Le service des crédits est momentanément indisponible. Réessayez dans quelques instants.";
         }
     }
 
