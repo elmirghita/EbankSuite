@@ -1,4 +1,5 @@
 package org.example.customerservice.service;
+
 import org.example.customerservice.entities.Customer;
 import org.example.customerservice.repository.CustomerRepository;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -9,30 +10,37 @@ import java.util.List;
 
 @Service
 public class CustomerService {
-    private CustomerRepository customerRepository;
+    private final CustomerRepository customerRepository;
 
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
 
-    @McpTool(description = "Get All Customers")
-    public List<Customer> getAllCustomers(){
+    // ----- Méthodes utilisées par l'API REST (droits vérifiés dans le contrôleur) -----
+
+    public List<Customer> getAllCustomers() {
         return customerRepository.findAll();
     }
 
-    @McpTool(description = "Find a customer by id")
-    public Customer findCustomerById( @McpToolParam(description = "The customer id ") Long id) {
+    public Customer findCustomerById(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Customer Not Found"));
     }
 
-    @McpTool(description = "Save a new customer")
-    public Customer saveCustomer(@McpToolParam(description = "The Customer to save (name et email)") Customer customer){
+    public Customer saveCustomer(Customer customer) {
         return customerRepository.save(customer);
     }
 
     public Customer findByEmail(String email) {
         return customerRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new RuntimeException("Aucun client associé à " + email));
+    }
+
+    // ----- Seul outil MCP : réservé au chatbot (SERVICE_CHATBOT), l'email est fourni par son code -----
+
+    @McpTool(name = "clientParEmail",
+            description = "Fiche du client connecté, identifié par l'email de son compte E-Bank")
+    public Customer clientParEmail(@McpToolParam(description = "email du client lié (fourni par le chatbot)") String email) {
+        return findByEmail(email);
     }
 }
