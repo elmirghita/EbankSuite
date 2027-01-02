@@ -1,0 +1,270 @@
+:host {
+  display: block;
+  color: #17243a;
+}
+
+.analytics-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.5rem 0 3rem;
+}
+
+.analytics-header,
+.section-heading,
+.account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.analytics-header {
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 .4rem;
+  color: #4869e8;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.analytics-header h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-weight: 750;
+}
+
+.subtitle,
+.section-heading p {
+  margin: .45rem 0 0;
+  color: #758198;
+}
+
+.stream-status,
+.live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .55rem .8rem;
+  border: 1px solid #e4eaf4;
+  border-radius: 999px;
+  background: #fff;
+  color: #718097;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.stream-status.online {
+  color: #16875b;
+  border-color: #caebdd;
+  background: #f2fbf7;
+}
+
+.status-dot {
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: #9aa7ba;
+}
+
+.online .status-dot,
+.live-tag .status-dot {
+  background: #22ad76;
+  box-shadow: 0 0 0 .2rem #22ad761c;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.metric-card,
+.chart-card {
+  border: 1px solid #e6ebf3;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 8px 28px #2036570a;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  min-height: 142px;
+  padding: 1.15rem;
+}
+
+.metric-label,
+.metric-note {
+  color: #748198;
+  font-size: .84rem;
+}
+
+.metric-card strong {
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  letter-spacing: -.035em;
+}
+
+.metric-card.credit strong {
+  color: #148b63;
+}
+
+.metric-card.debit strong {
+  color: #d45b69;
+}
+
+.metric-card.net strong {
+  color: #4869e8;
+}
+
+.chart-card {
+  padding: 1.4rem;
+}
+
+.section-heading {
+  align-items: flex-start;
+  margin-bottom: 1.1rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.section-heading p {
+  font-size: .85rem;
+}
+
+.live-tag {
+  color: #148b63;
+  border-color: #d8eee4;
+}
+
+.legend {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: .8rem;
+  color: #718097;
+  font-size: .8rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.legend-swatch {
+  width: .55rem;
+  height: .55rem;
+  border-radius: 2px;
+}
+
+.credit-swatch,
+.credit-fill {
+  background: #4c83ed;
+}
+
+.debit-swatch,
+.debit-fill {
+  background: #ec7b83;
+}
+
+.account-list {
+  display: grid;
+  gap: .8rem;
+}
+
+.account-row {
+  padding: 1rem 0;
+  border-top: 1px solid #edf0f5;
+}
+
+.account-heading {
+  margin-bottom: .8rem;
+  font-size: .9rem;
+}
+
+.account-heading span,
+.last-operation {
+  color: #8490a3;
+  font-size: .78rem;
+}
+
+.bar-line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(4rem, 1fr) minmax(8.5rem, auto);
+  align-items: center;
+  gap: .75rem;
+  margin: .45rem 0;
+}
+
+.bar-label {
+  color: #738097;
+  font-size: .78rem;
+}
+
+.bar-track {
+  height: .55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f0f3f8;
+}
+
+.bar-fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width .35s ease;
+}
+
+.bar-value {
+  color: #33415a;
+  font-size: .8rem;
+  text-align: right;
+}
+
+.last-operation {
+  margin: .65rem 0 0;
+  text-align: right;
+}
+
+.empty-state,
+.loading-state {
+  padding: 2.5rem 1rem;
+  color: #8591a3;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .analytics-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card {
+    padding: 1rem;
+  }
+
+  .bar-line {
+    grid-template-columns: 3.8rem minmax(3rem, 1fr);
+  }
+
+  .bar-value {
+    grid-column: 2;
+  }
+}

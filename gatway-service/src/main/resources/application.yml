@@ -3,6 +3,13 @@ spring:
     gateway:
       server:
         webflux:
+          routes:
+            - id: analytics-service
+              uri: lb://analytics-service
+              predicates:
+                - Path=/ANALYTICS-SERVICE/**
+              filters:
+                - StripPrefix=1
 #          globalcors:
             cors-configurations:
               '[/**]' :

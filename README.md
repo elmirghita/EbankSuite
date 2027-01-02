@@ -24,7 +24,7 @@ La suite ajoute la sécurité Keycloak, le traitement par lots Spring Batch, ain
 | **releves-service** | **8059** | **Relevés mensuels avec Spring Batch + PDF** |
 | Keycloak | 8180 | Serveur d'identité (realm `ebank-realm`) |
 | angular-front | 4200 | Interface web |
-| _P2 / P3 / P4_ | _…_ | _à compléter_ |
+| analytics-service | 8061 | Kafka Streams, agrégats par compte et flux SSE (P4) |
 
 **Stack :** Java 25, Spring Boot 4, Spring Cloud 2025, Spring Batch 6, Spring Security OAuth2, Spring AI, Keycloak 26, Angular 22, H2, Docker.
 
@@ -343,7 +343,24 @@ Lancer le projet (voir plus haut), puis `ebank-bot` avec les variables `TELEGRAM
 ![Suivi après la décision](docs/captures/p3/08-suivi-apres-decision.png)
 
 
-# P4 — _Kafka + Analytics_
+# P4 — Kafka + Analytics
+
+## Producteur et contrat Kafka
+ebank-service publie chaque AccountOperation dans le topic operations après validation de la transaction SQL. La clé Kafka est accountId et la valeur JSON contient operationId, accountId, type, montant et date.
+
+## Analytics en temps réel
+analytics-service consomme le topic, maintient un store durable d’agrégats par compte et un store de fenêtres d’une minute. Les endpoints du service sont réservés au rôle CONSEILLER.
+
+| Méthode | Route Gateway | Usage |
+|---|---|---|
+| GET | /ANALYTICS-SERVICE/analytics/accounts | Totaux des crédits, débits et opérations par compte |
+| GET | /ANALYTICS-SERVICE/analytics/accounts/{accountId} | Détail analytique d’un compte |
+| GET | /ANALYTICS-SERVICE/analytics/windows?minutes=5 | Agrégats des fenêtres récentes |
+| GET | /ANALYTICS-SERVICE/analytics/stream | Événements SSE après chaque opération |
+
+Le tableau Angular est disponible sur /analytics. Il charge un instantané REST puis applique les mises à jour SSE sans rafraîchir la page.
+
+Architecture : AccountOperation → ebank-service → topic Kafka operations → analytics-service → REST et SSE → dashboard Angular.
 
 
 ---

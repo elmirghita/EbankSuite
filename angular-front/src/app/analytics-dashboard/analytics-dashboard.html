@@ -1,0 +1,91 @@
+<section class="analytics-page">
+  <header class="analytics-header">
+    <div>
+      <p class="eyebrow">E-BANK SUITE · TEMPS RÉEL</p>
+      <h1>Analyse des opérations</h1>
+      <p class="subtitle">Activité des comptes alimentée par les opérations Kafka.</p>
+    </div>
+    <span class="stream-status" [class.online]="streamConnected()">
+      <span class="status-dot"></span>
+      {{ streamConnected() ? 'Flux connecté' : 'Connexion au flux…' }}
+    </span>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">Chargement des indicateurs…</div>
+  } @else {
+    <section class="metric-grid" aria-label="Indicateurs globaux">
+      <article class="metric-card">
+        <span class="metric-label">Opérations</span>
+        <strong>{{ totalOperations() | number: '1.0-0' }}</strong>
+        <span class="metric-note">tous les comptes</span>
+      </article>
+      <article class="metric-card credit">
+        <span class="metric-label">Crédits cumulés</span>
+        <strong>{{ totalCredits() | number: '1.2-2' }} MAD</strong>
+        <span class="metric-note">montant entrant</span>
+      </article>
+      <article class="metric-card debit">
+        <span class="metric-label">Débits cumulés</span>
+        <strong>{{ totalDebits() | number: '1.2-2' }} MAD</strong>
+        <span class="metric-note">montant sortant</span>
+      </article>
+      <article class="metric-card net">
+        <span class="metric-label">Variation nette</span>
+        <strong>{{ netAmount() | number: '1.2-2' }} MAD</strong>
+        <span class="metric-note">crédits moins débits</span>
+      </article>
+    </section>
+
+    <section class="chart-card">
+      <div class="section-heading">
+        <div>
+          <h2>Volumes par compte</h2>
+          <p>Les barres évoluent à l’arrivée de chaque opération.</p>
+        </div>
+        <span class="live-tag"><span class="status-dot"></span> Direct</span>
+      </div>
+
+      @if (accounts().length === 0) {
+        <div class="empty-state">Aucune opération reçue pour le moment.</div>
+      } @else {
+        <div class="legend">
+          <span><i class="legend-swatch credit-swatch"></i>Crédits</span>
+          <span><i class="legend-swatch debit-swatch"></i>Débits</span>
+        </div>
+        <div class="account-list">
+          @for (account of accounts(); track account.accountId) {
+            <article class="account-row">
+              <div class="account-heading">
+                <strong>Compte {{ account.accountId }}</strong>
+                <span>{{ account.operationCount | number: '1.0-0' }} opérations</span>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">Crédits</span>
+                <div class="bar-track">
+                  <div class="bar-fill credit-fill" [style.width.%]="barWidth(account.totalCredits)"></div>
+                </div>
+                <span class="bar-value">{{ account.totalCredits | number: '1.2-2' }} MAD</span>
+              </div>
+              <div class="bar-line">
+                <span class="bar-label">Débits</span>
+                <div class="bar-track">
+                  <div class="bar-fill debit-fill" [style.width.%]="barWidth(account.totalDebits)"></div>
+                </div>
+                <span class="bar-value">{{ account.totalDebits | number: '1.2-2' }} MAD</span>
+              </div>
+              <p class="last-operation">
+                Dernière opération :
+                {{ account.lastOperationAt ? (account.lastOperationAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}
+              </p>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>
