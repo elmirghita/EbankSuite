@@ -10,27 +10,4 @@
                 - Path=/ANALYTICS-SERVICE/**
               filters:
                 - StripPrefix=1
-          globalcors:
-            cors-configurations:
-              '[/**]' :
-                allowed-origins: "*"
-                allowed-methods:
-                  -  "*"
-                allowed-headers:
-                  -  "*"
-
-#spring:
-#  cloud:
-#    gateway:
-#      server:
-#        webflux:
-#          routes:
-#            - id : r1
-#              uri : http://localhost:8056
-#              predicates:
-#                Path= /customers/**
-#
-#            - id: r2
-#              uri: http://localhost:8057
-#              predicates:
-#                Path= /accounts/**
+# Le CORS est configuré dans security/SecurityConfig (origine autorisée : http://localhost:4200)

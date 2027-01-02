@@ -59,3 +59,6 @@ build/
 *.mv.db
 *.trace.db
 data/
+desktop.ini
+Thumbs.db
+/releve*.pdf

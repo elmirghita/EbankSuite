@@ -22,9 +22,13 @@ La suite ajoute la sécurité Keycloak, le traitement par lots Spring Batch, ain
 | ebank-service | 8057 | Comptes et opérations bancaires (+ outils MCP) |
 | ebank-bot | 8058 | Chatbot IA (Spring AI, client MCP, Telegram / Discord / web) |
 | **releves-service** | **8059** | **Relevés mensuels avec Spring Batch + PDF** |
+| credit-service | 8060 | Demandes de crédit (API Angular + outils MCP pour le chatbot) |
+| Kafka | 29092 | Topic `operations` (Docker) |
 | Keycloak | 8180 | Serveur d'identité (realm `ebank-realm`) |
 | angular-front | 4200 | Interface web |
 | analytics-service | 8061 | Kafka Streams, agrégats par compte et flux SSE (P4) |
+
+![Schéma d'architecture](docs/architecture.png)
 
 **Stack :** Java 25, Spring Boot 4, Spring Cloud 2025, Spring Batch 6, Spring Security OAuth2, Spring AI, Keycloak 26, Angular 22, H2, Docker.
 
@@ -35,17 +39,18 @@ La suite ajoute la sécurité Keycloak, le traitement par lots Spring Batch, ain
 ### Prérequis
 Java 25, Maven, Node.js + Angular CLI, Docker Desktop.
 
-### 1. Keycloak
+### 1. Keycloak et Kafka
 ```bash
 docker compose up -d
 ```
+Démarre Keycloak (8180) et Kafka (29092).
 Le realm `ebank-realm` est importé automatiquement depuis `keycloak/ebank-realm-realm.json`.
 Console d'administration : http://localhost:8180 (admin / admin).
 
 > ⚠️ Après une modification du fichier du realm : `docker compose down` puis `docker compose up -d`.
 
 ### 2. Les micro-services (dans cet ordre)
-`discovery-service` → `gatway-service` → `customer-service` → `ebank-service` → `releves-service` → `ebank-bot`
+`discovery-service` → `gatway-service` → `customer-service` → `ebank-service` → `credit-service` → `releves-service` → `analytics-service` → `ebank-bot`
 
 ### 3. Le front
 ```bash
@@ -370,7 +375,8 @@ Le tableau Angular est disponible sur `/analytics`. Il charge un instantané RES
 
 ### Dashboard Analytics
 
-![Dashboard Analytics](docs/captures/p4/dashboard-analytics.png)
+![Dashboard Analytics](docs/captures/p4/dashboard-analytics1.png)
+![Dashboard Analytics mis à jour](docs/captures/p4/dashboard-analytics2.png)
 
 ### Événements Kafka
 
@@ -379,6 +385,18 @@ Le tableau Angular est disponible sur `/analytics`. Il charge un instantané RES
 ### Flux temps réel SSE
 
 ![Flux SSE](docs/captures/p4/analytics-sse.png)
+
+---
+
+## 🎬 Scénarios de démonstration
+
+1. **Deux dépôts, même client** : `client1` dépose une demande depuis Angular (page Crédits), puis une autre depuis Telegram (`/credit` → montant → durée → `oui`). Chaque dépôt renvoie une référence.
+2. **Interface conseiller** : `conseiller1` retrouve les deux demandes, traite celle venant de Telegram (accepter ou refuser avec un motif) ; le tableau de bord et le statut dans l'espace de `client1` sont mis à jour.
+3. **Droits** : `client2` ne peut pas consulter la demande de `client1` (403), et un client ne peut ni ouvrir le tableau de bord ni décider (403).
+4. **Dépôt interrompu** : sur Telegram, `/credit` puis `non` (ou abandon avant confirmation) → aucune demande créée.
+5. **Extension — suivi via Telegram** : `/suivi` affiche le statut des demandes du client lié.
+6. **Relevés** : le conseiller lance le job pour un mois, le client vérifie et télécharge son relevé ; relancer le job pour le même mois ne crée pas de doublon.
+7. **Analytics** : une opération sur un compte met à jour la page Analytics sans recharger.
 
 ---
 
