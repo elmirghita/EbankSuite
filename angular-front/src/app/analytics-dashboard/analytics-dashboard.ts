@@ -1,8 +1,8 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Subscription } from 'rxjs';
-import { AccountAnalytics, AnalyticsStreamMessage } from '../../models/analytics.model';
-import { AnalyticsService } from '../../services/analytics';
+import { AccountAnalytics, AnalyticsStreamMessage } from '../models/analytics.model';
+import { AnalyticsService } from '../services/analytics';
 
 @Component({
   selector: 'app-analytics-dashboard',
