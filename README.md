@@ -346,26 +346,44 @@ Lancer le projet (voir plus haut), puis `ebank-bot` avec les variables `TELEGRAM
 # P4 — Kafka + Analytics
 
 ## Producteur et contrat Kafka
-ebank-service publie chaque AccountOperation dans le topic operations après validation de la transaction SQL. La clé Kafka est accountId et la valeur JSON contient operationId, accountId, type, montant et date.
+
+`ebank-service` publie chaque `AccountOperation` dans le topic `operations` après validation de la transaction SQL. La clé Kafka est `accountId` et la valeur JSON contient `operationId`, `accountId`, `type`, `montant` et `date`.
 
 ## Analytics en temps réel
-analytics-service consomme le topic, maintient un store durable d’agrégats par compte et un store de fenêtres d’une minute. Les endpoints du service sont réservés au rôle CONSEILLER.
+
+`analytics-service` consomme le topic, maintient un store durable d’agrégats par compte et un store de fenêtres d’une minute. Les endpoints du service sont réservés au rôle `CONSEILLER`.
 
 | Méthode | Route Gateway | Usage |
 |---|---|---|
-| GET | /ANALYTICS-SERVICE/analytics/accounts | Totaux des crédits, débits et opérations par compte |
-| GET | /ANALYTICS-SERVICE/analytics/accounts/{accountId} | Détail analytique d’un compte |
-| GET | /ANALYTICS-SERVICE/analytics/windows?minutes=5 | Agrégats des fenêtres récentes |
-| GET | /ANALYTICS-SERVICE/analytics/stream | Événements SSE après chaque opération |
+| GET | `/ANALYTICS-SERVICE/analytics/accounts` | Totaux des crédits, débits et opérations par compte |
+| GET | `/ANALYTICS-SERVICE/analytics/accounts/{accountId}` | Détail analytique d’un compte |
+| GET | `/ANALYTICS-SERVICE/analytics/windows?minutes=5` | Agrégats des fenêtres récentes |
+| GET | `/ANALYTICS-SERVICE/analytics/stream` | Événements SSE après chaque opération |
 
-Le tableau Angular est disponible sur /analytics. Il charge un instantané REST puis applique les mises à jour SSE sans rafraîchir la page.
+Le tableau Angular est disponible sur `/analytics`. Il charge un instantané REST puis applique les mises à jour SSE sans rafraîchir la page.
 
-Architecture : AccountOperation → ebank-service → topic Kafka operations → analytics-service → REST et SSE → dashboard Angular.
+**Architecture :**
 
+`AccountOperation → ebank-service → topic Kafka operations → analytics-service → REST et SSE → dashboard Angular`
+
+## Captures d'écran P4
+
+### Dashboard Analytics
+
+![Dashboard Analytics](docs/captures/p4/dashboard-analytics.png)
+
+### Événements Kafka
+
+![Événements Kafka](docs/captures/p4/kafka-operations.png)
+
+### Flux temps réel SSE
+
+![Flux SSE](docs/captures/p4/analytics-sse.png)
 
 ---
 
 ## 🔀 Organisation Git
+
 - `main` : version finale de la démo
-- `develop` : intégration commune 
+- `develop` : intégration commune
 - `feature/*` : une branche par tâche, Pull Request vers `develop`

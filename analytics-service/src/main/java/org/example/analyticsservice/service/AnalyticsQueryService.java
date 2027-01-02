@@ -13,7 +13,7 @@ import org.apache.kafka.streams.state.KeyValueIterator;
 import org.apache.kafka.streams.state.QueryableStoreTypes;
 import org.apache.kafka.streams.state.ReadOnlyKeyValueStore;
 import org.apache.kafka.streams.state.ReadOnlyWindowStore;
-import org.apache.kafka.streams.state.StoreQueryParameters;
+import org.apache.kafka.streams.StoreQueryParameters;
 import org.example.analyticsservice.config.AnalyticsStores;
 import org.example.analyticsservice.dto.AccountAnalytics;
 import org.example.analyticsservice.dto.AccountWindowAnalytics;

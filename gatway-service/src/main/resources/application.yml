@@ -1,4 +1,4 @@
-spring:
+﻿spring:
   cloud:
     gateway:
       server:
@@ -10,7 +10,7 @@ spring:
                 - Path=/ANALYTICS-SERVICE/**
               filters:
                 - StripPrefix=1
-#          globalcors:
+          globalcors:
             cors-configurations:
               '[/**]' :
                 allowed-origins: "*"
